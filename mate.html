@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concavidad Mortal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Orbitron:wght@400;700;900&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg: #070b14;
+  --bg2: #0c1220;
+  --panel: #111827;
+  --panel2: #1a2438;
+  --border: #1e2d4a;
+  --border2: #263550;
+  --accent: #00e5ff;
+  --accent2: #ff4d6d;
+  --accent3: #39ff14;
+  --accent4: #ffbe0b;
+  --text: #dce8ff;
+  --muted: #4a5f80;
+  --muted2: #6a7f9a;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,229,255,0.07) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 40% at 80% 90%, rgba(255,75,107,0.05) 0%, transparent 55%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+.header {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 20px 24px 0;
+}
+
+.logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--accent3));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+
+/* ── SCOREBAR ── */
+.scorebar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 24px 0;
+  flex-wrap: wrap;
+}
+
+.pill {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 7px 18px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pill .val { font-weight: 700; font-size: 0.95rem; }
+.pill.gold .val  { color: var(--accent4); }
+.pill.green .val { color: var(--accent3); }
+.pill.red .val   { color: var(--accent2); }
+.pill.cyan .val  { color: var(--accent); }
+
+/* ── MAIN CARD ── */
+.card {
+  position: relative;
+  z-index: 1;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px 32px;
+  margin: 16px 20px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── PROGRESS ── */
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prog-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.prog-wrap {
+  height: 5px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.prog-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent3));
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* ── GAME AREA ── */
+#gameArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-wrap {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 36px;
+  flex: 1;
+  align-items: start;
+}
+
+/* ── GALLOWS ── */
+.gallows-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+#ahorcadoC {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  filter: drop-shadow(0 0 12px rgba(255,77,109,0.3));
+  border-radius: 12px;
+  background: rgba(255,77,109,0.02);
+}
+
+.lives-display {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.life-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent2);
+  transition: opacity 0.3s, transform 0.3s;
+  box-shadow: 0 0 8px rgba(255,77,109,0.6);
+}
+
+.life-dot.lost {
+  opacity: 0.12;
+  transform: scale(0.6);
+  box-shadow: none;
+}
+
+/* ── WORD SIDE ── */
+.word-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.hint-box {
+  background: rgba(0,229,255,0.05);
+  border: 1px solid rgba(0,229,255,0.18);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.9rem;
+  color: var(--accent);
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+
+.word-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+  align-items: flex-end;
+  min-height: 64px;
+}
+
+.letter-slot {
+  width: 34px;
+  text-align: center;
+  border-bottom: 3px solid var(--border2);
+  padding-bottom: 5px;
+  font-family: 'Orbitron', monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent3);
+  transition: all 0.25s;
+  min-height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.letter-slot.revealed {
+  border-color: var(--accent3);
+  animation: popLetter 0.35s ease;
+}
+
+.letter-slot.empty {
+  color: transparent;
+  border-color: var(--border2);
+}
+
+@keyframes popLetter {
+  0%   { transform: scale(1) translateY(0); }
+  40%  { transform: scale(1.5) translateY(-6px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+/* ── WRONG LETTERS ── */
+.wrong-section { margin-bottom: 16px; }
+
+.wrong-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-bottom: 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.wrong-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 30px;
+}
+
+.wrong-chip {
+  background: rgba(255,77,109,0.1);
+  border: 1px solid rgba(255,77,109,0.28);
+  border-radius: 7px;
+  padding: 3px 11px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--accent2);
+  font-weight: 700;
+  animation: popLetter 0.3s ease;
+}
+
+/* ── KEYBOARD ── */
+.keyboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.key-btn {
+  width: 38px;
+  height: 38px;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.13s;
+  font-weight: 700;
+  color: var(--text);
+  user-select: none;
+}
+
+.key-btn:hover:not(.used-ok):not(.used-err) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0,229,255,0.08);
+  transform: translateY(-3px);
+  box-shadow: 0 4px 14px rgba(0,229,255,0.25);
+}
+
+.key-btn:active:not(.used-ok):not(.used-err) {
+  transform: translateY(0);
+}
+
+.key-btn.used-ok {
+  background: rgba(57,255,20,0.09);
+  border-color: rgba(57,255,20,0.35);
+  color: var(--accent3);
+  cursor: default;
+}
+
+.key-btn.used-err {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.35;
+}
+
+/* ── FEEDBACK ── */
+.feedback {
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  display: none;
+  margin-top: 14px;
+}
+
+.feedback.show { display: block; animation: slideDown 0.2s ease; }
+.feedback.ok   { background: rgba(57,255,20,0.07);  border: 1px solid rgba(57,255,20,0.28);  color: var(--accent3); }
+.feedback.fail { background: rgba(255,77,109,0.07); border: 1px solid rgba(255,77,109,0.28); color: var(--accent2); }
+.feedback.info { background: rgba(0,229,255,0.07);  border: 1px solid rgba(0,229,255,0.25);  color: var(--accent); }
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── BUTTONS ── */
+.btn {
+  padding: 10px 24px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.4px;
+  transition: all 0.18s;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #008faa);
+  color: #000;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(0,229,255,0.4); }
+
+.btn-secondary {
+  background: var(--panel2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm { padding: 8px 16px; font-size: 0.82rem; }
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+/* ── DIVIDER ── */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 24px 0;
+}
+
+/* ── FINAL RESULT ── */
+.result-overlay {
+  text-align: center;
+  padding: 20px 0 10px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.result-emoji { font-size: 4rem; margin-bottom: 12px; }
+
+.result-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.8rem;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.result-title.win  { color: var(--accent3); }
+.result-title.lose { color: var(--accent2); }
+
+.result-pts {
+  font-family: 'Orbitron', monospace;
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--accent4);
+  margin: 10px 0 24px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.stat-box {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 18px 10px;
+  text-align: center;
+}
+
+.stat-box .sv {
+  font-family: 'Orbitron', monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.stat-box .sl {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.stat-box.s-win  .sv { color: var(--accent3); }
+.stat-box.s-lose .sv { color: var(--accent2); }
+.stat-box.s-pts  .sv { color: var(--accent4); }
+
+/* ── ANIMATIONS ── */
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%      { transform: translateX(-8px); }
+  40%      { transform: translateX(8px); }
+  60%      { transform: translateX(-5px); }
+  80%      { transform: translateX(5px); }
+}
+.shake { animation: shake 0.35s ease; }
+
+@keyframes glowGreen {
+  0%,100% { box-shadow: 0 0 10px rgba(57,255,20,0.2); }
+  50%      { box-shadow: 0 0 32px rgba(57,255,20,0.7); }
+}
+.glow-win { animation: glowGreen 1.2s ease infinite; border-radius: 6px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 700px) {
+  .game-wrap {
+    grid-template-columns: 1fr;
+  }
+  .gallows-side {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+  }
+  #ahorcadoC { max-width: 160px; }
+  .logo { font-size: 1.5rem; }
+  .card { padding: 20px 16px; margin: 12px 12px 16px; }
+  .key-btn { width: 32px; height: 32px; font-size: 0.8rem; }
+  .letter-slot { width: 28px; font-size: 1.2rem; }
+}
+
+@media (max-width: 420px) {
+  .key-btn { width: 28px; height: 28px; font-size: 0.72rem; gap: 4px; }
+  .scorebar { gap: 7px; }
+  .pill { font-size: 0.72rem; padding: 5px 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">🪢 CONCAVIDAD MORTAL</div>
+  <div class="subtitle">Matemática · Concavidad &amp; Segunda Derivada</div>
+</div>
+
+<!-- SCOREBAR -->
+<div class="scorebar">
+  <div class="pill gold">🏆 <span class="val" id="totalScore">0</span> pts</div>
+  <div class="pill green">✅ Ganadas: <span class="val" id="winsCount">0</span></div>
+  <div class="pill red">💀 Perdidas: <span class="val" id="lossCount">0</span></div>
+  <div class="pill cyan">📝 Palabra <span class="val" id="wordNum">1</span>/<span id="wordTotal"></span></div>
+</div>
+
+<!-- MAIN CARD -->
+<div class="card" id="mainCard">
+
+  <div class="progress-row">
+    <span class="prog-label" id="progLabel">Progreso</span>
+    <span class="prog-label" id="errorsLabel" style="color:var(--accent2)">Errores: 0 / 6</span>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-bar" id="progBar" style="width:0%"></div>
+  </div>
+
+  <!-- GAME AREA -->
+  <div id="gameArea">
+    <div class="game-wrap">
+
+      <!-- GALLOWS -->
+      <div class="gallows-side">
+        <canvas id="ahorcadoC" width="240" height="300"></canvas>
+        <div class="lives-display" id="livesDots"></div>
+      </div>
+
+      <!-- WORD & KEYBOARD -->
+      <div class="word-side">
+        <div class="hint-box" id="ahoPista"></div>
+        <div class="word-display" id="ahoWord"></div>
+
+        <div class="wrong-section">
+          <div class="wrong-label">Letras incorrectas:</div>
+          <div class="wrong-letters" id="ahoWrong"></div>
+        </div>
+
+        <div class="keyboard" id="ahoLetters"></div>
+        <div class="feedback" id="ahoFb"></div>
+      </div>
+
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary btn-sm" onclick="nextAho()" id="ahoNext" style="display:none">→ Siguiente palabra</button>
+      <button class="btn btn-secondary btn-sm" onclick="revealHint()">💡 Pista extra</button>
+      <button class="btn btn-secondary btn-sm" onclick="restartGame()">↺ Reiniciar</button>
+    </div>
+  </div>
+
+  <!-- FINAL RESULT -->
+  <div id="finalResult" style="display:none; flex:1; display:none; flex-direction:column;">
+    <div class="divider"></div>
+    <div class="result-overlay">
+      <div class="result-emoji" id="finalEmoji"></div>
+      <div class="result-title" id="finalTitle"></div>
+      <div class="result-pts" id="finalScore"></div>
+      <div class="stats-grid">
+        <div class="stat-box s-win">
+          <div class="sv" id="fWins">0</div>
+          <div class="sl">Ganadas</div>
+        </div>
+        <div class="stat-box s-lose">
+          <div class="sv" id="fLoss">0</div>
+          <div class="sl">Perdidas</div>
+        </div>
+        <div class="stat-box s-pts">
+          <div class="sv" id="fAcc">0%</div>
+          <div class="sl">Precisión</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="restartGame()" style="font-size:1rem;padding:12px 32px">↺ Jugar de nuevo</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  DATA — exactamente igual al documento 2
+// ═══════════════════════════════════════
+const AHO_DATA = [
+  { word: 'CONCAVIDAD',   hint: '💡 Describe la forma en la que se curva la grafica de una funcion (∪ o ∩)' },
+  { word: 'INFLEXION',    hint: '💡 Punto donde la concavidad cambia de la funcion' },
+  { word: 'DERIVADA',     hint: '💡 La tasa de cambio instantánea de una función' },
+  { word: 'MAXIMO',       hint: '💡 Si f\'(c)=0 y f\'\'(c)<0, hay un _____ local' },
+  { word: 'MINIMO',       hint: '💡 Si f\'(c)=0 y f\'\'(c)>0, hay un _____ local' },
+  { word: 'TANGENTE',     hint: '💡 La recta que "toca" la curva en un punto dado' },
+  { word: 'CONVEXO',      hint: '💡 Otro nombre para cóncavo hacia arriba (∪)' },
+  { word: 'CRITERIO',     hint: '💡 Regla o método para clasificar puntos críticos' },
+  { word: 'CURVATURA',    hint: '💡 Lo que mide la segunda derivada geométricamente' },
+  { word: 'SIGNO',        hint: '💡 El _____ de f\'\' determina la concavidad' },
+  { word: 'ARRIBA',       hint: '💡 Si f\'\'(x) > 0, la curva se abre hacia:' },
+  { word: 'ABAJO',        hint: '💡 Si f\'\'(x) < 0, la curva se abre hacia:' },
+  { word: 'SUMA',         hint: '💡 Cuando las funciones concavas hacia arriba mantiene la concavidad es:' },
+  { word: 'PRODUCTO',     hint: '💡 Cuando las funciones positivas y concavas hacia arriba conserva la concavidad.' },
+  { word: 'CRITICO',      hint: '💡 Cuando se indenfica como f\'(c)=0 , es un punto...' },
+  { word: 'CONCLUYENTE',  hint: '💡 Cuando f\'\'(c) = 0, es un criterio no...' },
+  { word: 'CONCAVIDAD',   hint: '💡 Cuando las funciones lineales o constantes no presentan curvatura, son sin...' },
+];
+
+const AHO_MAX = 6;
+
+let state = {
+  idx: 0, word: '', guessed: new Set(),
+  errors: 0, score: 0, wins: 0, losses: 0,
+  done: false, extraHintUsed: false,
+};
+
+document.getElementById('wordTotal').textContent = AHO_DATA.length;
+
+function restartGame() {
+  state = { idx:0, word:'', guessed:new Set(), errors:0, score:0, wins:0, losses:0, done:false, extraHintUsed:false };
+  updateScorebar();
+  document.getElementById('finalResult').style.display = 'none';
+  document.getElementById('gameArea').style.display    = 'block';
+  loadWord();
+}
+
+function loadWord() {
+  const ex = AHO_DATA[state.idx];
+  state.word = ex.word; state.guessed = new Set();
+  state.errors = 0; state.done = false; state.extraHintUsed = false;
+  document.getElementById('ahoPista').textContent  = ex.hint;
+  document.getElementById('ahoFb').className       = 'feedback';
+  document.getElementById('ahoNext').style.display = 'none';
+  updateWordDisplay(); updateWrongLetters(); buildKeyboard();
+  drawGallows(); updateLives(); updateProgress(); updateScorebar();
+}
+
+function nextAho() {
+  state.idx++;
+  if (state.idx >= AHO_DATA.length) { showFinalResult(); return; }
+  loadWord();
+}
+
+function guessLetter(letter) {
+  if (state.done || state.guessed.has(letter)) return;
+  state.guessed.add(letter);
+  if (!state.word.includes(letter)) {
+    state.errors++;
+    shakeGallows(); updateWrongLetters(); buildKeyboard(); drawGallows(); updateLives();
+    if (state.errors >= AHO_MAX) {
+      state.done = true; state.losses++;
+      revealAll();
+      showFb(`💀 ¡Perdiste! La palabra era: <b>${state.word}</b>`, 'fail');
+      document.getElementById('ahoNext').style.display = 'block';
+      updateScorebar(); return;
+    }
+  } else {
+    buildKeyboard(); updateWordDisplay(); checkWin();
+  }
+}
+
+function checkWin() {
+  if (!state.word.split('').every(l => state.guessed.has(l))) return;
+  state.done = true; state.wins++;
+  const pts = Math.round((AHO_MAX - state.errors) * 10 * (state.extraHintUsed ? 0.8 : 1));
+  state.score += pts; updateScorebar();
+  document.getElementById('ahoWord').classList.add('glow-win');
+  showFb(`✅ ¡Correcto! <b>"${state.word}"</b> → +${pts} pts${state.extraHintUsed ? ' (pista usada)' : ''}`, 'ok');
+  document.getElementById('ahoNext').style.display = 'block';
+}
+
+function updateWordDisplay() {
+  const el = document.getElementById('ahoWord');
+  el.classList.remove('glow-win');
+  el.innerHTML = state.word.split('').map(l => {
+    const r = state.guessed.has(l);
+    return `<div class="letter-slot ${r ? 'revealed' : 'empty'}">${r ? l : ''}</div>`;
+  }).join('');
+}
+
+function revealAll() {
+  document.getElementById('ahoWord').innerHTML = state.word.split('').map(l => {
+    const ok = state.guessed.has(l);
+    return `<div class="letter-slot" style="${ok ? '' : 'color:var(--accent2);border-color:var(--accent2)'}">${l}</div>`;
+  }).join('');
+}
+
+function updateWrongLetters() {
+  const wrong = [...state.guessed].filter(l => !state.word.includes(l));
+  document.getElementById('ahoWrong').innerHTML = wrong.map(l =>
+    `<span class="wrong-chip">${l}</span>`).join('');
+}
+
+function buildKeyboard() {
+  const el = document.getElementById('ahoLetters');
+  el.innerHTML = '';
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l => {
+    const btn = document.createElement('div');
+    btn.className = 'key-btn';
+    btn.textContent = l;
+    const isWrong = state.guessed.has(l) && !state.word.includes(l);
+    const isRight = state.guessed.has(l) &&  state.word.includes(l);
+    if (isWrong) btn.classList.add('used-err');
+    else if (isRight) btn.classList.add('used-ok');
+    else btn.onclick = () => guessLetter(l);
+    el.appendChild(btn);
+  });
+}
+
+function updateProgress() {
+  const pct = (state.idx / AHO_DATA.length) * 100;
+  document.getElementById('progBar').style.width     = pct + '%';
+  document.getElementById('progLabel').textContent   = `Palabra ${state.idx + 1} de ${AHO_DATA.length}`;
+  document.getElementById('errorsLabel').textContent = `Errores: ${state.errors} / ${AHO_MAX}`;
+  document.getElementById('wordNum').textContent     = state.idx + 1;
+}
+
+function updateLives() {
+  document.getElementById('errorsLabel').textContent = `Errores: ${state.errors} / ${AHO_MAX}`;
+  document.getElementById('livesDots').innerHTML = Array.from({length: AHO_MAX}, (_, i) =>
+    `<div class="life-dot ${i < state.errors ? 'lost' : ''}"></div>`).join('');
+}
+
+function updateScorebar() {
+  document.getElementById('totalScore').textContent = state.score;
+  document.getElementById('winsCount').textContent  = state.wins;
+  document.getElementById('lossCount').textContent  = state.losses;
+}
+
+function showFb(msg, type) {
+  const el = document.getElementById('ahoFb');
+  el.className = `feedback show ${type}`;
+  el.innerHTML = msg;
+}
+
+function revealHint() {
+  if (state.done) return;
+  const unrevealed = state.word.split('').filter(l => !state.guessed.has(l));
+  if (!unrevealed.length) { showFb('💡 ¡Ya adivinaste todas las letras!', 'info'); return; }
+  const pick = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+  state.extraHintUsed = true;
+  state.guessed.add(pick);
+  buildKeyboard(); updateWordDisplay();
+  showFb(`💡 Letra revelada: <b>${pick}</b> (puntuación reducida al 80%)`, 'info');
+  checkWin();
+}
+
+function shakeGallows() {
+  const cnv = document.getElementById('ahorcadoC');
+  cnv.classList.add('shake');
+  setTimeout(() => cnv.classList.remove('shake'), 400);
+}
+
+function showFinalResult() {
+  document.getElementById('gameArea').style.display    = 'none';
+  document.getElementById('finalResult').style.display = 'flex';
+  const pct       = state.wins / AHO_DATA.length;
+  const emoji     = pct >= 0.8 ? '🏆' : pct >= 0.5 ? '⭐' : '💀';
+  const titleText = pct >= 0.8 ? '¡Maestro del Ahorcado!' : pct >= 0.5 ? '¡Buen intento!' : '¡Sigue practicando!';
+  const titleCls  = pct >= 0.5 ? 'win' : 'lose';
+  document.getElementById('finalEmoji').textContent = emoji;
+  document.getElementById('finalTitle').innerHTML   = `<span class="${titleCls}">${titleText}</span>`;
+  document.getElementById('finalScore').textContent = state.score + ' pts';
+  document.getElementById('fWins').textContent      = state.wins;
+  document.getElementById('fLoss').textContent      = state.losses;
+  document.getElementById('fAcc').textContent       = Math.round((state.wins / AHO_DATA.length) * 100) + '%';
+}
+
+function drawGallows() {
+  const cnv = document.getElementById('ahorcadoC');
+  const ctx = cnv.getContext('2d');
+  const W = cnv.width, H = cnv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(100,150,200,0.45)';
+  ctx.lineWidth   = 3;
+  ctx.lineCap     = 'round';
+
+  ctx.beginPath(); ctx.moveTo(24, H-14); ctx.lineTo(W-24, H-14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(72, H-14); ctx.lineTo(72, 18);     ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(72, 18);   ctx.lineTo(152, 18);    ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(152, 18);  ctx.lineTo(152, 46);    ctx.stroke();
+
+  if (state.errors === 0) return;
+
+  ctx.strokeStyle = 'var(--accent2)';
+  ctx.fillStyle   = 'var(--accent2)';
+  ctx.lineWidth   = 2.8;
+
+  const parts = [
+    () => { ctx.beginPath(); ctx.arc(152, 62, 16, 0, Math.PI*2); ctx.stroke(); },
+    () => { ctx.beginPath(); ctx.moveTo(152,78);  ctx.lineTo(152,138); ctx.stroke(); },
+    () => { ctx.beginPath(); ctx.moveTo(152,92);  ctx.lineTo(116,122); ctx.stroke(); },
+    () => { ctx.beginPath(); ctx.moveTo(152,92);  ctx.lineTo(188,122); ctx.stroke(); },
+    () => { ctx.beginPath(); ctx.moveTo(152,138); ctx.lineTo(124,180); ctx.stroke(); },
+    () => { ctx.beginPath(); ctx.moveTo(152,138); ctx.lineTo(180,180); ctx.stroke(); },
+  ];
+
+  for (let i = 0; i < state.errors && i < parts.length; i++) parts[i]();
+
+  if (state.errors >= AHO_MAX) {
+    ctx.fillStyle = '#070b14';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('×', 145, 66);
+    ctx.fillText('×', 159, 66);
+  }
+}
+
+document.addEventListener('keydown', e => {
+  const key = e.key.toUpperCase();
+  if (/^[A-Z]$/.test(key) && !state.done) guessLetter(key);
+});
+
+loadWord();
+</script>
+</body>
+</html>
